@@ -1,14 +1,16 @@
 package com.islandstudio.neon
 
 import com.islandstudio.neon.core.di.module.NeonModule
-import com.islandstudio.neon.rework.core.initialization.PluginInitializer
+import com.islandstudio.neon.rework.core.initialization.DefaultPluginInitializer
 import com.islandstudio.neon.shared.core.di.IComponentInjector
 import com.islandstudio.neon.shared.core.exception.NeonException
 import com.islandstudio.neon.shared.experimental.utils.coroutines.CloseableCoroutineScope
+import com.islandstudio.neon.shared.rework.core.context.PluginProvider
 import com.islandstudio.neon.shared.rework.core.di.BootstrapDIManager
 import com.islandstudio.neon.shared.rework.core.di.KoinContextRegistry
-import com.islandstudio.neon.shared.rework.core.initialization.IPluginInitializer
+import com.islandstudio.neon.shared.rework.core.feature.FeatureManager
 import com.islandstudio.neon.shared.rework.core.initialization.NeonClassLoader
+import com.islandstudio.neon.shared.rework.core.initialization.PluginInitializer
 import com.islandstudio.neon.shared.rework.core.initialization.context.PluginContext
 import com.islandstudio.neon.shared.rework.core.io.library.ExternalLibraryManager
 import com.islandstudio.neon.shared.utils.data.IObjectMapper
@@ -21,12 +23,11 @@ import org.koin.core.component.inject
 import org.koin.ksp.generated.module
 import java.io.File
 
-class Neon : JavaPlugin(), IComponentInjector, IObjectMapper {
-
+class Neon : JavaPlugin(), PluginProvider, IComponentInjector, IObjectMapper {
     private val bootstrapScopedPluginContext = PluginContext(this, this.file)
     private val initCloseableCoroutineScope = CloseableCoroutineScope(Dispatchers.IO)
     private lateinit var neonClassLoader: NeonClassLoader
-    private lateinit var pluginInitializer: IPluginInitializer
+    private lateinit var pluginInitializer: PluginInitializer
 
     //private val neonPluginLoader by inject<NeonPluginLoader>()
 
@@ -46,7 +47,7 @@ class Neon : JavaPlugin(), IComponentInjector, IObjectMapper {
 
     override fun onLoad() {
         initCloseableCoroutineScope.launchJob {
-            bootstrapScopedPluginContext.loadCodeMessages() // Should be loaded first as most of log may depends on it
+            bootstrapScopedPluginContext.loadCodeMessages() // Should be loaded first as most log may depend on it
             bootstrapScopedPluginContext.resourceManager.initialize()
 
             val externalLibraryManager = ExternalLibraryManager(bootstrapScopedPluginContext)
@@ -64,7 +65,7 @@ class Neon : JavaPlugin(), IComponentInjector, IObjectMapper {
 
             /* Load plugin initializer */
             pluginInitializer = runCatching {
-                PluginInitializer.load(this@Neon, this@Neon.file, neonClassLoader)
+                DefaultPluginInitializer.load(this@Neon.bootstrapScopedPluginContext, neonClassLoader)
             }.getOrElse {
                 throw NeonException("Failed to load plugin initializer", it)
             }
@@ -134,6 +135,10 @@ class Neon : JavaPlugin(), IComponentInjector, IObjectMapper {
         if (!(isPreLoaded && isPostLoaded)) return
     }
 
-//    @JvmName("getNeonAppLoader")
+    override fun getFeatureManagerProvider(): FeatureManager.Companion.FeatureManagerProvider {
+        return pluginInitializer.featureManagerProvider
+    }
+
+    //    @JvmName("getNeonAppLoader")
 //    fun getAppLoader(): NeonPluginLoader = this.neonPluginLoader
 }

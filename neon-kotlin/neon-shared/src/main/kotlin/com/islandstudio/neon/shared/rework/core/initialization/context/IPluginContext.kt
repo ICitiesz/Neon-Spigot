@@ -2,6 +2,7 @@ package com.islandstudio.neon.shared.rework.core.initialization.context
 
 import com.islandstudio.neon.shared.core.server.ServerProvider
 import com.islandstudio.neon.shared.core.server.ServerRunningMode
+import com.islandstudio.neon.shared.rework.core.context.PluginProvider
 import com.islandstudio.neon.shared.rework.core.io.ResourceManagerRework
 import org.bukkit.Server
 import org.bukkit.plugin.Plugin
@@ -10,7 +11,7 @@ import java.util.logging.Logger
 
 
 interface IPluginContext {
-    val mainPluginInstance: Plugin
+    val mainPluginInstance: PluginProvider
     val mainPluginFile: File
 
     val serverVersion: String

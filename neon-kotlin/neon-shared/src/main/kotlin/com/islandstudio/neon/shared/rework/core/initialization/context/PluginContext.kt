@@ -4,6 +4,7 @@ import com.islandstudio.neon.shared.core.exception.NeonException
 import com.islandstudio.neon.shared.core.io.resource.NeonInternalResource
 import com.islandstudio.neon.shared.core.server.ServerProvider
 import com.islandstudio.neon.shared.core.server.ServerRunningMode
+import com.islandstudio.neon.shared.rework.core.context.PluginProvider
 import com.islandstudio.neon.shared.rework.core.io.ResourceManagerRework
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -17,7 +18,7 @@ import java.util.logging.Logger
 
 @Single
 class PluginContext(
-    override val mainPluginInstance: Plugin,
+    override val mainPluginInstance: PluginProvider,
     override val mainPluginFile: File
 ): IPluginContext {
     override val serverVersion: String = getServer().bukkitVersion.split("-").first()
