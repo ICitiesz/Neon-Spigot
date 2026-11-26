@@ -6,10 +6,6 @@ class FeatureManager private constructor(
     private val featureRegistry: FeatureRegistry
 ) {
     companion object: SyncInitializable<FeatureManager> {
-        fun interface FeatureManagerProvider {
-            fun get(): FeatureManager
-        }
-
         override fun initialize(vararg parameters: Any): FeatureManager {
             if (parameters.isEmpty()) {
                 throw IllegalArgumentException("Cannot initialize FeatureManager: Missing parameter!")

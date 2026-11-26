@@ -1,7 +1,6 @@
 package com.islandstudio.neon.shared.rework.core.io.library
 
-import oshi.SystemInfo
-import oshi.util.PlatformEnum
+import com.islandstudio.neon.shared.rework.utils.SystemUtil
 
 sealed class ExternalLibrary(override val name: String): IExternalLibrary {
     companion object {
@@ -29,7 +28,7 @@ sealed class ExternalLibrary(override val name: String): IExternalLibrary {
         override val isRegisterByCondition: Boolean = true
 
         override fun onRegister(): Boolean {
-            return PlatformEnum.getCurrentPlatform() == PlatformEnum.WINDOWS && SystemInfo().operatingSystem.bitness == 64
+            return SystemUtil.getSystemOSType() == SystemUtil.SystemOSType.WindowsX64
         }
     }
 
@@ -41,7 +40,7 @@ sealed class ExternalLibrary(override val name: String): IExternalLibrary {
         override val isRegisterByCondition: Boolean = true
 
         override fun onRegister(): Boolean {
-            return PlatformEnum.getCurrentPlatform() == PlatformEnum.LINUX && SystemInfo().operatingSystem.bitness == 64
+            return SystemUtil.getSystemOSType() == SystemUtil.SystemOSType.LinuxX64
         }
     }
 
@@ -53,7 +52,7 @@ sealed class ExternalLibrary(override val name: String): IExternalLibrary {
         override val isRegisterByCondition: Boolean = true
 
         override fun onRegister(): Boolean {
-            return PlatformEnum.getCurrentPlatform() == PlatformEnum.MACOS && SystemInfo().operatingSystem.bitness == 64
+            return SystemUtil.getSystemOSType() == SystemUtil.SystemOSType.MacOSARM64
         }
     }
 
@@ -62,15 +61,6 @@ sealed class ExternalLibrary(override val name: String): IExternalLibrary {
 //        override val groupId: String = "org.modelmapper"
 //        override val artifactId: String = "modelmapper"
 //        override val version: String = "3.2.6"
-//        override val requiredFor: Array<String> = emptyArray()
-//        override val isRegisterByCondition: Boolean = false
-//    }
-
-    // Maybe deprecated
-//    data object SQLiteJDBCLibrary: ExternalLibrary("SQLite JDBC") {
-//        override val groupId: String = "org.xerial"
-//        override val artifactId: String = "sqlite-jdbc"
-//        override val version: String = "3.51.1.0"
 //        override val requiredFor: Array<String> = emptyArray()
 //        override val isRegisterByCondition: Boolean = false
 //    }

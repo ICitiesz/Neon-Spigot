@@ -20,14 +20,14 @@ class NeonClassLoader(
         }
     }
 
-    private val baseClasses = arrayOf("java.", "javax.", "kotlin.", "org.bukkit.", "net.minecraft.")
+    private val baseClasses = arrayOf("java.", "javax.", "kotlin.", "org.bukkit.", "net.minecraft.", "org.slf4j.")
 
     init {
-        bridgeClassPaths.plus(arrayOf(
+        bridgeClassPaths + arrayOf(
             /*"com.islandstudio.neon.shared.core.initialization.IPluginInitializer",*/
             /*"com.islandstudio.neon.shared.core.initialization.IPluginContext", */
             /*"com.islandstudio.neon.shared.core.initialization.PluginContext",*/
-        ))
+        )
     }
 
     public override fun loadClass(name: String, resolve: Boolean): Class<*> {
@@ -56,8 +56,6 @@ class NeonClassLoader(
 
         val jarFiles = jarLibraries ?: libraryFiles.map { JarFile(it) }.toTypedArray()
 
-        var definedClass: Class<*>? = null
-
         jarFiles.forEach { jarFile ->
             val entry = jarFile.getJarEntry(name.replace(".", "/") + ".class") ?: return@forEach
 
@@ -68,10 +66,10 @@ class NeonClassLoader(
             val libraryFileURL = libraryFiles.first { libraryFile -> libraryFile.name == jarFile.name.substringAfterLast("\\") }.toURI().toURL()
             val codeSource = CodeSource(libraryFileURL, signers)
 
-            definedClass = defineClass(name, bytes, 0, bytes.size, codeSource)
+           return defineClass(name, bytes, 0, bytes.size, codeSource)
         }
 
-        return definedClass
+        throw ClassNotFoundException(name)
     }
 
     override fun close() {
