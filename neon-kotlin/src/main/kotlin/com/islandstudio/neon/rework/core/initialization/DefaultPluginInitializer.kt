@@ -1,62 +1,62 @@
 package com.islandstudio.neon.rework.core.initialization
 
-import com.islandstudio.neon.Neon
+import com.islandstudio.neon.core.datakey.container.DataContainerManager
 import com.islandstudio.neon.core.di.module.NeonModule
+import com.islandstudio.neon.features.nSmelter.NSmelter
 import com.islandstudio.neon.persistence.DatabaseManager
 import com.islandstudio.neon.rework.core.datakey.DataKeyManager
 import com.islandstudio.neon.rework.core.nms.NmsManagerRework
 import com.islandstudio.neon.shared.experimental.utils.coroutines.CloseableCoroutineScope
+import com.islandstudio.neon.shared.rework.core.context.PluginProvider
 import com.islandstudio.neon.shared.rework.core.di.IComponentProvider
 import com.islandstudio.neon.shared.rework.core.di.PluginDIManager
 import com.islandstudio.neon.shared.rework.core.di.getKoinContext
-import com.islandstudio.neon.shared.rework.core.initialization.IPluginInitializer
+import com.islandstudio.neon.shared.rework.core.feature.FeatureManager
+import com.islandstudio.neon.shared.rework.core.feature.FeatureRegistry
 import com.islandstudio.neon.shared.rework.core.initialization.NeonClassLoader
+import com.islandstudio.neon.shared.rework.core.initialization.PluginInitializer
+import com.islandstudio.neon.shared.rework.core.initialization.context.IPluginContext
 import com.islandstudio.neon.shared.rework.core.initialization.context.PluginContext
 import com.islandstudio.neon.shared.utils.data.DataUtil
 import com.islandstudio.neon.util.NeonColor
+import com.islandstudio.neon.util.PluginProxyFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
-import org.bukkit.plugin.Plugin
+import org.bukkit.Bukkit
 import org.koin.ksp.generated.module
 import java.io.File
-import java.lang.reflect.Proxy
 
-class PluginInitializer(private val pluginContext: PluginContext): IPluginInitializer, IComponentProvider {
+class DefaultPluginInitializer(private val pluginContext: PluginContext): PluginInitializer, IComponentProvider {
     companion object {
         private val INITIALIZER_CLASS_PATH = this.javaClass.enclosingClass.name
 
-        fun load(neon: Neon, neonPluginFile: File, neonClassLoader: NeonClassLoader): IPluginInitializer {
-            neon.logger.info("Loading plugin initializer......")
+        fun load(bootstrapScopedPluginContext: IPluginContext, neonClassLoader: NeonClassLoader): PluginInitializer {
+            bootstrapScopedPluginContext.getPluginLogger().info("Loading plugin initializer......")
 
-            val pluginScopedPluginContext = neonClassLoader.loadClass(PluginContext::class.java.name, true).run {
-                this.getDeclaredConstructor(Plugin::class.java, File::class.java).newInstance(neon, neonPluginFile)
+            val pluginContextClass = neonClassLoader.loadClass(PluginContext::class.java.name, true)
+            val pluginInstanceClass = neonClassLoader.loadClass(PluginProvider::class.java.name)
+
+            val pluginScopedPluginContext = pluginContextClass.run {
+                val pluginInstanceProxy = PluginProxyFactory.createProxyInstance(neonClassLoader, pluginInstanceClass, bootstrapScopedPluginContext.mainPluginInstance)
+
+                this.getDeclaredConstructor(pluginInstanceClass, File::class.java).newInstance(pluginInstanceProxy, bootstrapScopedPluginContext.mainPluginFile)
             }
 
-            val pluginInitializerProxy = neonClassLoader.loadClass(INITIALIZER_CLASS_PATH).declaredConstructors.first().newInstance(pluginScopedPluginContext).run {
-                Proxy.newProxyInstance(IPluginInitializer::class.java.classLoader, arrayOf(IPluginInitializer::class.java)) { _, method, args ->
-                    /* Resolve equivalent method on child instance’s class */
-                    val childMethod = this.javaClass.getMethod(method.name,
-                        *method.parameterTypes.map { type ->
-                            /* Remap parameter types into neon classloader if needed */
-                            try { Class.forName(type.name, false, this.javaClass.classLoader) }
-                            catch (_: ClassNotFoundException) { type }
-                        }.toTypedArray()
-                    )
-
-                    childMethod.invoke(this, *(args ?: emptyArray()))
+            val pluginInitializerProxy = neonClassLoader.loadClass(INITIALIZER_CLASS_PATH).getDeclaredConstructor(pluginContextClass).newInstance(pluginScopedPluginContext)
+                .run {
+                    PluginProxyFactory.createProxyInstance(neonClassLoader.parent, PluginInitializer::class.java, this)
                 }
-            }
 
-            return DataUtil.asType<IPluginInitializer>(pluginInitializerProxy)
+            return DataUtil.asType<PluginInitializer>(pluginInitializerProxy)
         }
     }
 
     private val neonVersionText = "${NeonColor.DefinedColor.CyanBlue.color}${NeonColor.DefinedColor.Bold.color}v${pluginContext.mainPluginInstance.description.version}${NeonColor.DefinedColor.Reset.color}"
-    //private val neon = DataUtil.asType<Neon>(pluginContext.mainPluginInstance)
     private val initCloseableCoroutineScope = CloseableCoroutineScope(Dispatchers.IO)
-
+    private val featureRegistry = FeatureRegistry()
+    private val featureManager = FeatureManager.initialize(featureRegistry)
 
     /*
         *        _____                                                      _____
@@ -130,18 +130,28 @@ class PluginInitializer(private val pluginContext: PluginContext): IPluginInitia
     override fun onLoad() {
         onLoadJob = initCloseableCoroutineScope.launchJob {
             initCloseableCoroutineScope.launchAsCompletableDeferred {
+                /* Dynamic attach feature manager instance to the Koin */
+                getKoinContext().declare(featureManager)
+
                 /* Stage 1: Load code message */
                 pluginContext.loadCodeMessages()
 
-                /* Stage 2: Initialize database manager */
+                /* Stage 2: Initialize data container manager */
+                featureRegistry.registerFeature(DataContainerManager.initializeAysnc())
+
+                DataKeyManager.runSuspend()
+
+                /* Stage 3: Initialize database manager */
                 val databaseManagerInitJob = async {
                     getKoinContext().declare(databaseManager)
                     databaseManager.runSuspend()
                 }
 
-                /* Stage 3: Initialize NMS manager */
+                /* Stage 4: Initialize NMS manager */
                 val nmsManagerInitJob = async {
-                    NmsManagerRework.runSuspend()
+                    val nmsManagerRework = NmsManagerRework.initializeAysnc()
+
+                    featureRegistry.registerFeature(nmsManagerRework)
                 }
 
                 awaitAll(databaseManagerInitJob, nmsManagerInitJob)
@@ -150,17 +160,17 @@ class PluginInitializer(private val pluginContext: PluginContext): IPluginInitia
 //                    PermissionManager().runSuspend()
 //                }.await()
 
-                /* Stage 5: Initialize data key manager */
-                DataKeyManager.runSuspend()
+
             }.await()
         }
     }
 
     override fun onEnable() {
         onLoadJob?.invokeOnCompletion {
-//            Bukkit.getScheduler().runTask(pluginContext.mainPluginInstance, Runnable {
-//                RoleManagerNew().run()
-//            })
+            Bukkit.getScheduler().runTask(pluginContext.mainPluginInstance, Runnable {
+                //RoleManagerNew().run()
+                featureRegistry.registerFeature(NSmelter.initialize())
+            })
 //            GuiManager().run()
 //            PlayerSessionManagerNew().run()
 //            CommandManager().run()

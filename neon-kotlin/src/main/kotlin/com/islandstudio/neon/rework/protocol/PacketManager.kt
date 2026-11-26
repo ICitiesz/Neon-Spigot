@@ -4,7 +4,6 @@ import com.islandstudio.neon.core.nmsmapping.type.NmsClass
 import com.islandstudio.neon.core.nmsmapping.type.NmsField
 import com.islandstudio.neon.core.nmsmapping.type.NmsMethod
 import com.islandstudio.neon.rework.core.nms.INmsMapper
-import com.islandstudio.neon.rework.core.nms.NmsManagerRework
 import com.islandstudio.neon.shared.utils.data.DataUtil
 import io.netty.channel.Channel
 import io.netty.channel.ChannelDuplexHandler
@@ -49,8 +48,8 @@ object PacketManager: INmsMapper {
     }
 
     fun sendPacket(player: Player, serverGamePacket: Any) {
-        val nmsPlayer = NmsManagerRework.toNmsPlayer(player)
-        val packetClass = NmsManagerRework.getNmsClass("network.protocol.${mapClass(NmsClass.Packet)}")
+        val nmsPlayer = INmsMapper.nmsManagerRework.toNmsPlayer(player)
+        val packetClass = INmsMapper.nmsManagerRework.getNmsClass("network.protocol.${mapClass(NmsClass.Packet)}")
         val playerConnection = nmsPlayer.javaClass.getField(mapField(NmsField.PlayerConnection)).get(nmsPlayer)
 
         getPlayerConnectionClass(player).getMethod(mapMethod(NmsMethod.SendPacket), packetClass)
@@ -58,10 +57,10 @@ object PacketManager: INmsMapper {
     }
 
     private fun getPlayerConnectionClass(player: Player): Class<*> {
-        val nmsPlayer = NmsManagerRework.toNmsPlayer(player)
+        val nmsPlayer = INmsMapper.nmsManagerRework.toNmsPlayer(player)
         val playerConnection = nmsPlayer.javaClass.getField(mapField(NmsField.PlayerConnection)).get(nmsPlayer)
 
-        return NmsManagerRework.getNmsClass(COMMON_PLAYER_CONNECTION_CLASS_NAME)?.let {
+        return INmsMapper.nmsManagerRework.getNmsClass(COMMON_PLAYER_CONNECTION_CLASS_NAME)?.let {
             playerConnection.javaClass.superclass
         } ?: playerConnection.javaClass
     }
@@ -73,7 +72,7 @@ object PacketManager: INmsMapper {
     }
 
     private fun getNetworkManager(player: Player): Connection {
-        val nmsPlayer = NmsManagerRework.toNmsPlayer(player)
+        val nmsPlayer = INmsMapper.nmsManagerRework.toNmsPlayer(player)
         val playerConnection = nmsPlayer.javaClass.getField(mapField(NmsField.PlayerConnection)).get(nmsPlayer)
 
         return DataUtil.asType(getPlayerConnectionClass(player).getDeclaredField(mapField(NmsField.NetworkManager)).run {

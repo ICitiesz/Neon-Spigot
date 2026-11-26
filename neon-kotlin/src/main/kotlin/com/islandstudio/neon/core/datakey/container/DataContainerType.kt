@@ -1,11 +1,14 @@
 package com.islandstudio.neon.core.datakey.container
 
-import com.islandstudio.neon.core.datakey.AbstractDataKey
+import com.islandstudio.neon.rework.core.datakey.container.AbstractDataContainerType
+import com.islandstudio.neon.shared.rework.core.di.IComponentProvider
+import com.islandstudio.neon.shared.rework.core.di.getKoinContext
+import com.islandstudio.neon.shared.rework.core.feature.FeatureManager
 import org.bukkit.persistence.PersistentDataType
 
-sealed class DataContainerType<T>(keyName: String): AbstractDataKey(keyName) {
-    abstract val persistentDataType: PersistentDataType<*, T>
 
+sealed class DataContainerType<T>(keyName: String): AbstractDataContainerType<T>(
+    getKoinContext().get<FeatureManager>().getFeature(DataContainerManager::class.java), keyName), IComponentProvider {
     data object PlayerSessionContainer: DataContainerType<ByteArray>("neon.player.player_session") {
         override val persistentDataType: PersistentDataType<*, ByteArray> = PersistentDataType.BYTE_ARRAY
     }

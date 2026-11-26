@@ -23,14 +23,14 @@ sealed class DataDirectory(folder: File): File(folder.toPath().toString()) {
         /**
          * Create and get the new file.
          *
-         * @param requiredFolder The required folder that contains the new file.
+         * @param directory The required folder that contains the new file.
          * @param fileName The new file name.
          * @return
          */
-        fun createOrGetFile(requiredFolder: File, fileName: String): File {
-            if (!requiredFolder.exists()) requiredFolder.mkdirs()
+        fun createOrGetFile(directory: File, fileName: String): File {
+            if (!directory.exists()) directory.mkdirs()
 
-            val newFile = File(requiredFolder, fileName)
+            val newFile = File(directory, fileName)
 
             if (!newFile.exists()) newFile.createNewFile()
 

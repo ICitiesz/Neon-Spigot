@@ -3,6 +3,7 @@ package com.islandstudio.neon.shared.rework.core.io
 import com.islandstudio.neon.shared.core.exception.NeonException
 import com.islandstudio.neon.shared.core.io.resource.NeonInternalResource
 import com.islandstudio.neon.shared.rework.core.initialization.context.IPluginContext
+import com.islandstudio.neon.shared.rework.core.io.resource.InternalResource
 import java.io.InputStream
 import java.math.BigInteger
 import java.net.URL
@@ -27,6 +28,10 @@ class ResourceManagerRework(private val pluginContext: IPluginContext) {
 
     fun getNeonResourceAsStream(neonInternalResource: NeonInternalResource, pluginClassLoader: ClassLoader = this.javaClass.classLoader): InputStream? {
         return pluginClassLoader.getResourceAsStream(neonInternalResource.resourceURL)
+    }
+
+    fun getInternalResourceAsStream(internalResource: InternalResource, pluginClassLoader: ClassLoader = this.javaClass.classLoader): InputStream? {
+        return pluginClassLoader.getResourceAsStream(internalResource.resourceURL)
     }
 
     fun verifyResourceChecksum(originalResourceChecksum: String, referenceResourceURL: URL, algorithm: String): Boolean {
