@@ -2,10 +2,10 @@ package com.islandstudio.neon.rework.core.initialization
 
 import com.islandstudio.neon.core.datakey.container.DataContainerManager
 import com.islandstudio.neon.core.di.module.NeonModule
-import com.islandstudio.neon.features.nSmelter.NSmelter
 import com.islandstudio.neon.persistence.DatabaseManager
 import com.islandstudio.neon.rework.core.datakey.DataKeyManager
 import com.islandstudio.neon.rework.core.nms.NmsManagerRework
+import com.islandstudio.neon.rework.features.furnaceplus.FurnacePlus
 import com.islandstudio.neon.shared.experimental.utils.coroutines.CloseableCoroutineScope
 import com.islandstudio.neon.shared.rework.core.context.PluginProvider
 import com.islandstudio.neon.shared.rework.core.di.IComponentProvider
@@ -169,7 +169,7 @@ class DefaultPluginInitializer(private val pluginContext: PluginContext): Plugin
         onLoadJob?.invokeOnCompletion {
             Bukkit.getScheduler().runTask(pluginContext.mainPluginInstance, Runnable {
                 //RoleManagerNew().run()
-                featureRegistry.registerFeature(NSmelter.initialize())
+                featureRegistry.registerFeature(FurnacePlus.initialize())
             })
 //            GuiManager().run()
 //            PlayerSessionManagerNew().run()
