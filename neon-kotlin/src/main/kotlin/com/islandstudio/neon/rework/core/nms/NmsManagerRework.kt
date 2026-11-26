@@ -5,6 +5,7 @@ import com.islandstudio.neon.core.nmsmapping.type.NmsMethod
 import com.islandstudio.neon.shared.core.io.resource.NeonInternalResource
 import com.islandstudio.neon.shared.rework.core.di.IComponentProvider
 import com.islandstudio.neon.shared.rework.core.di.getComponent
+import com.islandstudio.neon.shared.rework.core.initialization.AsyncInitializable
 import com.islandstudio.neon.shared.rework.core.initialization.context.IPluginContext
 import com.islandstudio.neon.shared.rework.core.initialization.runner.IRunnerAsync
 import com.islandstudio.neon.shared.utils.data.DataUtil
@@ -20,11 +21,19 @@ import org.bukkit.entity.Entity
 import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemStack
 
-object NmsManagerRework: IComponentProvider, IRunnerAsync {
+class NmsManagerRework private constructor(): IComponentProvider, IRunnerAsync {
     private val pluginContext = getComponent<IPluginContext>()
     private val mappingRegistry = NmsMappingRegistry()
 
-    override suspend fun runSuspend() {
+    companion object: AsyncInitializable<NmsManagerRework> {
+        override suspend fun initializeAysnc(vararg parameters: Any): NmsManagerRework {
+             return NmsManagerRework().also {
+                it.loadNmsMapping()
+             }
+        }
+    }
+
+    private suspend fun loadNmsMapping() {
         withContext(Dispatchers.IO) {
             //NeonPluginLoader.displayInitMessage("neon.nms_manager.init.load_nms_mapping", 500)
 

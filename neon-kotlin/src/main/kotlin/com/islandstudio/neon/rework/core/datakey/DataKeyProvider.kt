@@ -17,7 +17,7 @@ open class DataKeyProvider(private val internalResource: InternalResource): ICom
 
         withContext(Dispatchers.IO) {
             try {
-                resourceManager.getInternalResourceAsStream(internalResource)
+                loadedKeyProperties.load(resourceManager.getInternalResourceAsStream(internalResource))
             } catch (ex: Exception) {
                 pluginContext.getPluginLogger().severe("Could not load the data key from internal resource!")
                 ex.printStackTrace()

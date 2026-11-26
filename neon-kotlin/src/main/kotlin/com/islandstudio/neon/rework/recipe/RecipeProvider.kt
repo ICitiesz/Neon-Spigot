@@ -11,13 +11,13 @@ import kotlinx.coroutines.Dispatchers
 import org.bukkit.inventory.Recipe
 import kotlin.reflect.KClass
 
-abstract class RecipeProvider<T: RecipeBuilder>(private val recipeClazz: KClass<T>, internalResource: InternalResource):
+abstract class RecipeProvider<T: RecipeBuilder>(private val recipeKClass: KClass<T>, internalResource: InternalResource):
     DataKeyProvider(internalResource), IComponentProvider
 {
     private val pluginContext = getComponent<IPluginContext>()
 
     fun getAllRecipe(): ArrayList<Recipe> {
-        return recipeClazz.sealedSubclasses
+        return recipeKClass.sealedSubclasses
             .asSequence()
             .map { it.objectInstance as T }
             .mapNotNull { it.buildRecipe() }
